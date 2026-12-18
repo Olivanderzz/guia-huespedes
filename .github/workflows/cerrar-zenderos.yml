@@ -1,0 +1,29 @@
+# Retira la guía de la Cabaña Zenderos el 4 de enero de 2027 a las 12:00 PM (hora de Colombia).
+# Corre una sola vez: el mismo cambio borra este archivo.
+name: Cerrar guía Zenderos
+on:
+  schedule:
+    - cron: "0 17 4 1 *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  cerrar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reemplazar la guía y el registro
+        id: cerrar
+        run: |
+          antes=$(git rev-parse HEAD)
+          bash .github/cerrar-zenderos/cerrar.sh
+          if [ "$(git rev-parse HEAD)" != "$antes" ]; then echo "cambio=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Publicar
+        if: steps.cerrar.outputs.cambio == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push
+          sleep 5
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "GitHub Pages publicará con el push."
